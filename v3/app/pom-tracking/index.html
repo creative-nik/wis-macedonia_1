@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PoM Implementation Tracking — NWIS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Open+Sans:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <link rel="stylesheet" href="../../assets/wis.css?v=20261021s">
+</head>
+<body data-base="../../" data-active="pom-tracking" data-portal="internal">
+<aside id="wis-sidebar"></aside>
+<div class="main-wrapper">
+  <header class="top-header">
+    <div class="page-title-wrap">
+      <h1><i class="fas fa-clipboard-check" style="color:#1a6b82; font-size:16px; margin-right:8px;"></i>PoM Implementation Tracking</h1>
+      <div class="breadcrumb">Republic of North Macedonia · Ministry of Environment and Physical Planning</div>
+    </div>
+    <div class="header-actions">
+      <button class="header-btn notification-dot" title="Notifications"><i class="fas fa-bell"></i></button>
+      <button class="header-btn" title="Help"><i class="fas fa-question-circle"></i><span>Help</span></button>
+    </div>
+  </header>
+  <main class="content-area">
+<div class="sim-banner"><i class="fas fa-flask" style="margin-top:2px;"></i><div><b>Simulation of a later-phase function (Phase 2–3 of the NWIS roadmap).</b> Shows a reporting round on PoM implementation (basis for the WFD Art. 15(3) interim report): lead institutions report per measure, MoEPP reviews and accepts, and accepted values flow into the Programme of Measures screen. Switch role in the sidebar to see each side. All data are placeholders; nothing is sent to or read from a real system.</div><div class="sim-actions"><button class="btn btn-secondary btn-sm" onclick="SIM.reset(['pomtrack'])"><i class="fas fa-undo"></i> Reset simulation</button></div></div>
+<div class="card" style="margin-bottom:18px;"><div class="card-body" style="display:flex;gap:18px;align-items:center;flex-wrap:wrap;">
+  <div><div style="font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:.5px;">Reporting round</div><div style="font-size:18px;font-weight:800;color:#0f172a;">Interim implementation report – situation at 31 Dec 2030</div>
+  <div class="kv-mini" style="margin-top:4px;"><span>Deadline for institutions: <b>31 Jan 2031</b></span><span>Status: <b id="r-state">Open</b></span><span>You: <b id="r-role"></b></span></div></div>
+  <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" id="remind"><i class="fas fa-bell"></i> Remind late institutions</button><button class="btn btn-primary btn-sm" id="close"><i class="fas fa-flag-checkered"></i> Close round and build report</button></div>
+</div></div>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px;margin-bottom:18px;">
+  <div class="kpi-card"><div class="kpi-value" id="k-not">0</div><div class="kpi-label">Not yet reported</div></div>
+  <div class="kpi-card"><div class="kpi-value" id="k-sub">0</div><div class="kpi-label">Awaiting review</div></div>
+  <div class="kpi-card"><div class="kpi-value" id="k-ret">0</div><div class="kpi-label">Returned for correction</div></div>
+  <div class="kpi-card"><div class="kpi-value" id="k-acc">0</div><div class="kpi-label">Accepted</div></div>
+  <div class="kpi-card"><div class="kpi-value" id="k-late">0</div><div class="kpi-label">Accepted but late or at risk</div></div>
+</div>
+
+<div class="sim-grid2">
+  <div class="card">
+    <div class="card-header"><h3 class="card-title"><i class="fas fa-tasks" style="color:#1a6b82;margin-right:6px;"></i>Measures in this round</h3><a href="../measures/" class="btn btn-secondary btn-sm">Programme of Measures</a></div>
+    <div class="table-container"><table class="data-table" id="tb"><thead><tr><th>Measure</th><th>Lead institution</th><th>Report</th><th>Progress</th><th></th></tr></thead><tbody></tbody></table></div>
+  </div>
+  <div class="card" id="form-card">
+    <div class="card-header"><h3 class="card-title" id="f-title">Select a measure</h3></div>
+    <div class="card-body" id="form"><div style="color:#94a3b8;font-size:12.5px;">Choose “Report” (lead institution) or “Review” (MoEPP) on a measure.</div></div>
+  </div>
+</div>
+
+<div class="card" style="margin-top:18px;" id="rep-card" hidden>
+  <div class="card-header"><h3 class="card-title"><i class="fas fa-file-alt" style="color:#7c3aed;margin-right:6px;"></i>Interim report – summary (generated)</h3><button class="btn btn-secondary btn-sm" id="csv"><i class="fas fa-download"></i> Download table (CSV)</button></div>
+  <div class="card-body" id="rep" style="font-size:13px;line-height:1.6;"></div>
+</div>
+
+  </main>
+</div>
+<script src="../../assets/shell.js?v=20261021s"></script>
+<script src="../../assets/sim.js?v=20261021s"></script>
+<script src="../../assets/pom.js?v=20261021s"></script>
+<script>
+
+(function () {
+  const { $, esc, get, set, now, toast, role, roleLabel, download } = SIM;
+  const { M, P } = window.POM;
+  const lead = (m) => m.lead.split(';')[0].trim();
+  const canReview = () => ['superadmin', 'approver', 'editor'].includes(role());
+  const canReport = () => role() !== 'external';
+  /* initial round state: 8 measures already submitted with the simulated values, 4 not yet reported */
+  let st = get('pomtrack', null);
+  if (!st) { st = { state: 'Open', sub: {}, acc: {}, ret: {}, hist: {} }; M.forEach((m, i) => { if (i % 3 !== 2) { st.sub[m.id] = P[m.id].slice(); st.hist[m.id] = [[now(), lead(m), 'Submitted']]; } }); }
+  const save = () => set('pomtrack', st);
+  const state = (id) => st.acc[id] && !st.sub[id] ? 'Accepted' : st.sub[id] ? 'Submitted' : st.ret[id] ? 'Returned' : 'Not reported';
+  const col = { Accepted: 'qa-accepted', Submitted: 'badge-active', Returned: 'qa-rejected', 'Not reported': 'qa-draft' };
+  function schedule(m, pct) { const exp = Math.min(100, Math.round((2030.9 - 2028) / (+m.deadline + 0.9 - 2028) * 100)); return pct >= exp - 10 ? 'On track' : pct >= exp - 25 ? 'At risk' : 'Late'; }
+  function table() {
+    $('#r-role').textContent = roleLabel(); $('#r-state').textContent = st.state;
+    const cnt = (s) => M.filter((m) => state(m.id) === s).length;
+    $('#k-not').textContent = cnt('Not reported'); $('#k-sub').textContent = cnt('Submitted'); $('#k-ret').textContent = cnt('Returned'); $('#k-acc').textContent = cnt('Accepted');
+    $('#k-late').textContent = M.filter((m) => state(m.id) === 'Accepted' && st.acc[m.id][2] !== 'On track').length;
+    $('#tb tbody').innerHTML = M.map((m) => { const s = state(m.id), v = st.sub[m.id] || st.acc[m.id];
+      return `<tr><td><span class="id-pill">${m.id}</span><div style="font-weight:600;font-size:12px;margin-top:2px;">${esc(m.name)}</div></td><td style="font-size:12px;">${esc(lead(m))}</td><td><span class="badge ${col[s]}">${s}</span></td><td style="white-space:nowrap;">${v ? `<span class="pbar"><i style="width:${v[1]}%;background:${v[1] >= 100 ? '#059669' : '#1a6b82'};"></i></span>${v[1]}%` : '—'}</td><td style="white-space:nowrap;">${st.state === 'Open' && canReport() && s !== 'Accepted' ? `<button class="btn btn-secondary btn-sm" data-r="${m.id}">Report</button> ` : ''}${st.state === 'Open' && canReview() && s === 'Submitted' ? `<button class="btn btn-primary btn-sm" data-v="${m.id}">Review</button>` : ''}</td></tr>`; }).join('');
+    document.querySelectorAll('[data-r]').forEach((b) => b.onclick = () => form(b.dataset.r));
+    document.querySelectorAll('[data-v]').forEach((b) => b.onclick = () => review(b.dataset.v));
+  }
+  function form(id) {
+    const m = M.find((x) => x.id === id), v = st.sub[id] || st.acc[id] || P[id];
+    $('#f-title').innerHTML = `Report on <span class="id-pill">${id}</span>`;
+    $('#form').innerHTML = `<div style="font-size:12px;color:#64748b;margin-bottom:10px;">${esc(m.name)} · reporting as <b>${esc(lead(m))}</b> (preview role: ${esc(roleLabel())})${st.ret[id] ? `<div class="alert alert-warn" style="margin-top:8px;"><i class="fas fa-undo"></i><div>Returned by MoEPP: ${esc(st.ret[id])}</div></div>` : ''}</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+      <div><label class="form-label">Status</label><select class="form-input" id="f-s">${['Not started', 'In preparation', 'Ongoing', 'Delayed', 'Completed'].map((x) => `<option ${x === v[0] ? 'selected' : ''}>${x}</option>`).join('')}</select></div>
+      <div><label class="form-label">Share delivered (%)</label><input class="form-input" id="f-p" type="number" min="0" max="100" value="${v[1]}"></div>
+      <div><label class="form-label">Indicator: ${esc(m.ind[0])}</label><input class="form-input" id="f-i" type="number" value="${v[3]}"><div class="form-hint">Baseline ${m.ind[1]} · target 2033: ${m.ind[2]}</div></div>
+      <div><label class="form-label">Spent so far (€)</label><input class="form-input" id="f-c" placeholder="e.g. 1,200,000"></div>
+      <div style="grid-column:1/-1;"><label class="form-label">Last milestone</label><input class="form-input" id="f-m" value="${esc(v[4] === '—' ? '' : v[4])}"></div>
+      <div style="grid-column:1/-1;"><label class="form-label">Obstacle (if any)</label><input class="form-input" id="f-o" value="${esc(v[5] === '—' ? '' : v[5])}"></div>
+      <div style="grid-column:1/-1;"><label class="form-label">Evidence</label><input class="form-input" id="f-e" type="file"><div class="form-hint">e.g. contract, decision, photo; kept with the report (not uploaded in this mockup)</div></div></div>
+      <button class="btn btn-primary" id="f-go" style="margin-top:12px;"><i class="fas fa-paper-plane"></i> Submit to MoEPP</button>`;
+    $('#f-go').onclick = () => { const pct = Math.max(0, Math.min(100, +$('#f-p').value || 0)), s = $('#f-s').value;
+      st.sub[id] = [s, s === 'Completed' ? 100 : pct, schedule(m, s === 'Completed' ? 100 : pct), +$('#f-i').value || 0, $('#f-m').value || '—', $('#f-o').value || '—'];
+      delete st.ret[id]; (st.hist[id] = st.hist[id] || []).push([now(), lead(m), 'Submitted']); save(); table(); toast('Report submitted for ' + id + '. MoEPP is notified.'); review(id, true); };
+    $('#form-card').scrollIntoView({ block: 'nearest' });
+  }
+  function review(id, readOnly) {
+    const m = M.find((x) => x.id === id), v = st.sub[id];
+    $('#f-title').innerHTML = `${readOnly ? 'Submitted' : 'Review'}: <span class="id-pill">${id}</span>`;
+    const prev = st.acc[id] || P[id];
+    $('#form').innerHTML = `<dl class="pm-dl" style="font-size:12.5px;">
+      <dt>Measure</dt><dd>${esc(m.name)}</dd><dt>Status</dt><dd>${esc(v[0])}</dd><dt>Share delivered</dt><dd>${v[1]}% <span style="color:#94a3b8;">(previous ${prev[1]}%)</span></dd>
+      <dt>Schedule (computed)</dt><dd><b style="color:${v[2] === 'On track' ? '#059669' : v[2] === 'At risk' ? '#d97706' : '#dc2626'};">${v[2]}</b> <span style="color:#94a3b8;font-size:11px;">against deadline ${m.deadline}</span></dd>
+      <dt>Indicator</dt><dd>${esc(m.ind[0])}: <b>${v[3]}</b> / ${m.ind[2]}</dd><dt>Milestone</dt><dd>${esc(v[4])}</dd><dt>Obstacle</dt><dd>${esc(v[5])}</dd>
+      <dt>History</dt><dd style="font-size:11.5px;">${(st.hist[id] || []).map((h) => `${h[0]} · ${esc(h[1])} · ${h[2]}`).join('<br>')}</dd></dl>
+      ${readOnly || !canReview() ? (canReview() ? '' : '<div class="alert alert-info"><i class="fas fa-user-lock"></i><div>Review needs Editor, Approver or Super admin – switch role in the sidebar.</div></div>') : `<label class="form-label" style="margin-top:10px;">Comment (required when returning)</label><input class="form-input" id="v-c">
+      <div style="display:flex;gap:8px;margin-top:10px;"><button class="btn btn-primary" id="v-ok"><i class="fas fa-check"></i> Accept</button><button class="btn btn-secondary" id="v-no"><i class="fas fa-undo"></i> Return for correction</button></div>`}`;
+    if (!readOnly && canReview()) {
+      $('#v-ok').onclick = () => { st.acc[id] = v; delete st.sub[id]; st.hist[id].push([now(), roleLabel(), 'Accepted']); save(); table(); toast(id + ' accepted – the Programme of Measures screen now shows these values.'); $('#form').innerHTML = '<div class="alert alert-success"><i class="fas fa-check-circle"></i><div>Accepted. Values are now used in the PoM progress tab and the interim report.</div></div>'; };
+      $('#v-no').onclick = () => { const c = $('#v-c').value.trim(); if (!c) return toast('Add a comment for the institution.'); st.ret[id] = c; delete st.sub[id]; st.hist[id].push([now(), roleLabel(), 'Returned: ' + c]); save(); table(); toast(id + ' returned to ' + lead(m) + '.'); $('#form').innerHTML = '<div class="alert alert-warn"><i class="fas fa-undo"></i><div>Returned to the lead institution with your comment.</div></div>'; };
+    }
+  }
+  function report() {
+    const acc = M.filter((m) => st.acc[m.id]), by = (s) => acc.filter((m) => st.acc[m.id][0] === s).length;
+    const late = acc.filter((m) => st.acc[m.id][2] !== 'On track');
+    const avg = acc.length ? Math.round(acc.reduce((a, m) => a + st.acc[m.id][1], 0) / acc.length) : 0;
+    $('#rep-card').hidden = false;
+    $('#rep').innerHTML = `<p><b>Coverage.</b> ${acc.length} of ${M.length} measures reported and accepted; ${M.length - acc.length} not reported in time (listed as “no information”).</p>
+      <p><b>Implementation.</b> ${by('Completed')} completed, ${by('Ongoing')} ongoing, ${by('In preparation') + by('Not started')} not yet started or in preparation, ${by('Delayed')} delayed. Average share delivered: <b>${avg}%</b>.</p>
+      <p><b>Measures needing attention (WFD Art. 11(5) review).</b> ${late.length ? late.map((m) => `<span class="id-pill">${m.id}</span> ${esc(m.name)} – ${esc(st.acc[m.id][2])}${st.acc[m.id][5] !== '—' ? ' (' + esc(st.acc[m.id][5]) + ')' : ''}`).join('; ') : 'none'}.</p>
+      <p style="color:#64748b;font-size:12px;">Generated ${now()} from accepted reports only. Next step: approval by MoEPP, publication on the public portal and use in the WISE interim report.</p>`;
+  }
+  $('#close').onclick = () => { if (!['superadmin', 'approver'].includes(role())) return toast('Closing the round needs the Approver (MoEPP) or Super admin role.'); st.state = 'Closed'; save(); table(); report(); $('#rep-card').scrollIntoView({ block: 'nearest' }); };
+  $('#remind').onclick = () => { const n = M.filter((m) => ['Not reported', 'Returned'].includes(state(m.id))); toast(n.length ? 'Reminder sent to ' + [...new Set(n.map(lead))].join(', ') + '.' : 'All institutions have reported.'); };
+  $('#csv').onclick = () => download('NWIS_PoM_interim_2030.csv', 'measure_id,measure,lead,status,share_pct,schedule,indicator,indicator_value,target_2033,milestone,obstacle\n' + M.map((m) => { const v = st.acc[m.id]; return [m.id, m.name, lead(m), ...(v ? [v[0], v[1], v[2], m.ind[0], v[3]] : ['no information', '', '', m.ind[0], '']), m.ind[2], v ? v[4] : '', v ? v[5] : ''].map((x) => '"' + String(x).replace(/"/g, '""') + '"').join(','); }).join('\n'), 'text/csv');
+  table(); if (st.state === 'Closed') report();
+})();
+
+</script>
+</body>
+</html>

@@ -11,7 +11,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
-  <link rel="stylesheet" href="../../assets/wis.css?v=20261019p3">
+  <link rel="stylesheet" href="../../assets/wis.css?v=20261021s">
 </head>
 <body data-base="../../" data-active="monitoring" data-portal="internal">
 <aside id="wis-sidebar"></aside>
@@ -47,7 +47,7 @@
       </div>
     </div>
     <div style="display:flex;flex-direction:column;gap:8px;align-items:stretch;">
-      <a class="btn btn-primary" href="https://waterquality-uhmr.netlify.app/" target="_blank" rel="noopener"><i class="fas fa-external-link-alt"></i>Open the Water Quality portal</a>
+      <a href="../wq-live/" class="btn btn-primary btn-sm" style="margin-right:6px;"><i class="fas fa-broadcast-tower"></i> Phase 2 API link – simulation</a><a class="btn btn-primary" href="https://waterquality-uhmr.netlify.app/" target="_blank" rel="noopener"><i class="fas fa-external-link-alt"></i>Open the Water Quality portal</a>
       <button class="btn btn-secondary" onclick="switchTab('m','imp')"><i class="fas fa-file-import"></i>See imports from UHMR</button>
     </div>
   </div>
@@ -107,7 +107,7 @@
 
   </main>
 </div>
-<script src="../../assets/shell.js?v=20261019p3"></script>
+<script src="../../assets/shell.js?v=20261021s"></script>
 <script>
 new Chart(document.getElementById('resChart'),{type:'line',data:{labels:['2020','2021','2022','2023','2024','2025'],
 datasets:[{label:'Annual mean NO3 (mg/l)',data:[8.1,7.6,9.2,8.4,7.9,8.8],borderColor:'#1a6b82',backgroundColor:'rgba(26,86,219,.08)',fill:true,tension:.3},

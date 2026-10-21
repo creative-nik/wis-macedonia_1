@@ -53,6 +53,11 @@
   const COSTS = [['Wastewater collection and treatment', '€ 18.2 m', 'MK_MSR_VAR_001'], ['Agriculture and irrigation', '€ 15.8 m', 'MK_MSR_VAR_004, _021, _024'], ['Hydromorphology', '€ 1.3 m', 'MK_MSR_VAR_019, _036'], ['Drinking-water protection', '€ 1.1 m', 'MK_MSR_VAR_027'], ['Contaminated sites', '[DATA NEEDED]', 'MK_MSR_VAR_041'], ['Knowledge base and governance', '€ 2.1 m', 'MK_MSR_VAR_044, _045']];
   const CONTROLS = [['(d) Drinking-water protection', 'Rulebooks on protection zones; zones designated by government decision', 'Zones incomplete; register of protected areas not consolidated', 'MK_MSR_VAR_027'], ['(e) Abstraction and impoundment', 'Water-use permits', 'No complete register with volumes; metering not systematic', 'MK_MSR_VAR_033, _036'], ['(g) Point-source discharges', 'Discharge and integrated permits', 'Many facilities discharge without pre-treatment', 'MK_MSR_VAR_001'], ['(i) Physical modifications', 'Authorisation for works in watercourses', 'Gravel extraction poorly controlled', '—']];
 
+  /* accepted updates from the simulated implementation-tracking round (app/pom-tracking/) replace the simulated values */
+  try { const t = JSON.parse(localStorage.getItem('wis.sim.pomtrack') || 'null'); if (t && t.acc) Object.keys(t.acc).forEach((k) => { if (P[k]) P[k] = t.acc[k]; }); } catch (e) { /* no stored round */ }
+  window.POM = { M, P, IND, KTM, ISSUES };
+  if (!document.getElementById('k-total')) return;
+
   const $ = (q) => document.querySelector(q);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const rich = (s) => esc(s).replace(/\[(DATA NEEDED|SIMULATION|PENDING|CONFLICT)([^\]]*)\]/g, (m, k, rest) => `<span class="mk ${k === 'DATA NEEDED' ? 'mk-dn' : k === 'SIMULATION' ? 'mk-sim' : 'mk-pend'}">${k}${rest}</span>`);

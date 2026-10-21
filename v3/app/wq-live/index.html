@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Water Quality Live Link — NWIS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Open+Sans:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <link rel="stylesheet" href="../../assets/wis.css?v=20261021s">
+</head>
+<body data-base="../../" data-active="wq-live" data-portal="internal">
+<aside id="wis-sidebar"></aside>
+<div class="main-wrapper">
+  <header class="top-header">
+    <div class="page-title-wrap">
+      <h1><i class="fas fa-broadcast-tower" style="color:#1a6b82; font-size:16px; margin-right:8px;"></i>Water Quality Live Link</h1>
+      <div class="breadcrumb">Republic of North Macedonia · Ministry of Environment and Physical Planning</div>
+    </div>
+    <div class="header-actions">
+      <button class="header-btn notification-dot" title="Notifications"><i class="fas fa-bell"></i></button>
+      <button class="header-btn" title="Help"><i class="fas fa-question-circle"></i><span>Help</span></button>
+    </div>
+  </header>
+  <main class="content-area">
+<div class="sim-banner"><i class="fas fa-flask" style="margin-top:2px;"></i><div><b>Simulation of a later-phase function (Phase 2–3 of the NWIS roadmap).</b> Shows the Phase 2 API link: NWIS pulls stations and new results from the UHMR Water Quality platform every night (or on demand), matches them to NWIS stations by UHMR number, runs automatic checks and raises alerts. “Demo speed” compresses a night into a few seconds. All data are placeholders; nothing is sent to or read from a real system.</div><div class="sim-actions"><button class="btn btn-secondary btn-sm" onclick="SIM.reset(['wq'])"><i class="fas fa-undo"></i> Reset simulation</button></div></div>
+<div class="sim-grid3" style="margin-bottom:18px;">
+  <div class="conn-card">
+    <h4><span class="live-dot" id="dot"></span>UHMR Water Quality platform</h4>
+    <div class="cc-sub">Hydrometeorological Service · Water Quality Sector · API link</div>
+    <div class="cc-row"><span>Connection</span><b id="c-state">Connected (simulated)</b></div>
+    <div class="cc-row"><span>Access</span><span>API account under a data-sharing agreement</span></div>
+    <div class="cc-row"><span>Schedule</span><span>Every night 02:00 + on demand</span></div>
+    <div class="cc-row"><span>Last sync</span><b id="c-last">—</b></div>
+    <div class="cc-row"><span>Results received (total)</span><b id="c-tot">0</b></div>
+    <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;">
+      <button class="btn btn-primary btn-sm" id="pull"><i class="fas fa-sync"></i> Pull now</button>
+      <button class="btn btn-secondary btn-sm" id="live"><i class="fas fa-forward"></i> Demo speed: off</button>
+      <button class="btn btn-secondary btn-sm" id="pause"><i class="fas fa-pause"></i> Pause link</button>
+    </div>
+  </div>
+  <div class="conn-card">
+    <h4>Automatic checks on arrival</h4>
+    <div class="cc-sub">Before results enter NWIS as “Pending QA/QC”</div>
+    <div class="cc-row"><span>Station matched by UHMR number</span><span class="badge qa-accepted">on</span></div>
+    <div class="cc-row"><span>Plausible range per parameter</span><span class="badge qa-accepted">on</span></div>
+    <div class="cc-row"><span>Unit and LOQ flag</span><span class="badge qa-accepted">on</span></div>
+    <div class="cc-row"><span>Duplicate (station, date, parameter)</span><span class="badge qa-accepted">on</span></div>
+    <div class="cc-row"><span>Alert above class boundary</span><span class="badge qa-accepted">on</span></div>
+  </div>
+  <div class="conn-card">
+    <h4>Alerts <span class="badge qa-rejected" id="al-n" style="margin-left:4px;">0</span></h4>
+    <div class="cc-sub">Results above the good/moderate boundary (placeholder values)</div>
+    <div id="alerts" style="font-size:12px;max-height:170px;overflow:auto;"></div>
+  </div>
+</div>
+
+<div class="sim-grid3" id="stations" style="margin-bottom:18px;"></div>
+
+<div class="sim-grid2">
+  <div class="card">
+    <div class="card-header"><h3 class="card-title"><i class="fas fa-chart-line" style="color:#1a6b82;margin-right:6px;"></i>Results for <span id="ch-st"></span></h3>
+      <select id="par" class="form-input" style="width:auto;padding:4px 8px;font-size:12px;"></select></div>
+    <div class="card-body"><div style="height:260px;"><canvas id="chart"></canvas></div>
+    <div style="font-size:11px;color:#94a3b8;margin-top:6px;">Monthly results. Dashed line: good/moderate boundary (placeholder). Points added by the link are highlighted.</div></div>
+  </div>
+  <div class="card">
+    <div class="card-header"><h3 class="card-title"><i class="fas fa-terminal" style="color:#1a6b82;margin-right:6px;"></i>Sync log</h3></div>
+    <div class="card-body"><div class="console" id="log" style="height:270px;"></div></div>
+  </div>
+</div>
+
+<div class="sim-grid2" style="margin-top:18px;">
+  <div class="card">
+    <div class="card-header"><h3 class="card-title"><i class="fas fa-link" style="color:#1a6b82;margin-right:6px;"></i>Station crosswalk NWIS ↔ UHMR</h3></div>
+    <div class="table-container"><table class="data-table" id="xw"><thead><tr><th>NWIS station</th><th>Name</th><th>UHMR</th><th>Match</th><th></th></tr></thead><tbody></tbody></table></div>
+  </div>
+  <div class="card">
+    <div class="card-header"><h3 class="card-title"><i class="fas fa-file-import" style="color:#1a6b82;margin-right:6px;"></i>Imports created by the link</h3><a href="../monitoring/" class="btn btn-secondary btn-sm">Monitoring Data</a></div>
+    <div class="table-container"><table class="data-table" id="imp"><thead><tr><th>Batch</th><th>Received</th><th>Results</th><th>Rejected</th><th>QA/QC</th></tr></thead><tbody></tbody></table></div>
+  </div>
+</div>
+
+  </main>
+</div>
+<script src="../../assets/shell.js?v=20261021s"></script>
+<script src="../../assets/sim.js?v=20261021s"></script>
+<script>
+
+(function () {
+  const { $, esc, sleep, get, set, log, now, toast } = SIM;
+  const PAR = { NO3: ['Nitrate (as N)', 'mg/L', 1.6, 0.9, 0.5], TP: ['Total phosphorus', 'mg/L', 0.2, 0.11, 0.06], DO: ['Dissolved oxygen', 'mg/L', 7, 8.6, 1.3], BOD: ['BOD₅', 'mg/L', 4, 2.9, 1.1] };
+  const ST = [
+    { id: 'MK_MON_SW_00431', name: 'Vardar – Gradsko', uhmr: 41, wb: 'MK-VAR-RW-0014', k: 1.25, status: 'Linked', how: 'UHMR number' },
+    { id: 'MK_MON_SW_00447', name: 'Vardar – Demir Kapija', uhmr: 42, wb: 'MK-VAR-RW-0015', k: 1.0, status: 'Linked', how: 'UHMR number' },
+    { id: 'MK_MON_HY_00019', name: 'Bregalnica – Shtip', uhmr: 50, wb: 'MK-VAR-RW-0201', k: 1.45, status: 'Proposed', how: 'Name and coordinates' },
+    { id: 'MK_MON_GW_00112', name: 'Polog – piezometer P-12', uhmr: null, wb: 'MK-VAR-GW-004', status: 'Not on platform', how: 'GWDMS station' }
+  ];
+  let seed = 7; const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+  function series(s, p) { const [, , lim, base, sd] = PAR[p]; const out = []; for (let i = 0; i < 24; i++) { const m = i % 12, season = p === 'DO' ? Math.cos(m / 12 * 6.28) * 1.2 : Math.sin((m - 3) / 12 * 6.28) * 0.25 * base; out.push(+((p === 'DO' ? base / s.k * 1.08 : base * s.k) + season + (rnd() - 0.5) * sd).toFixed(p === 'TP' ? 3 : 2)); } return out; }
+  let st = get('wq', null);
+  if (!st) { st = { data: {}, months: [], tot: 0, last: '—', imp: [], alerts: [], xw: {}, n: 0 }; const d = new Date(2024, 9, 1); for (let i = 0; i < 24; i++) { st.months.push(d.toISOString().slice(0, 7)); d.setMonth(d.getMonth() + 1); }
+    ST.filter((s) => s.uhmr).forEach((s) => { st.data[s.id] = {}; Object.keys(PAR).forEach((p) => { st.data[s.id][p] = series(s, p); }); }); }
+  const save = () => set('wq', st);
+  let sel = ST[0].id, par = 'NO3', live = null, paused = false, chart;
+  const linked = (s) => (st.xw[s.id] || s.status) === 'Linked';
+  const bad = (p, v) => (p === 'DO' ? v < PAR[p][2] : v > PAR[p][2]);
+
+  function stations() {
+    $('#stations').innerHTML = ST.filter((s) => s.uhmr).map((s) => { const d = st.data[s.id], L = d.NO3.reduce((a, v, i) => (v == null ? a : i), 0), stt = st.xw[s.id] || s.status;
+      return `<div class="st-card ${s.id === sel ? 'sel' : ''}" data-id="${s.id}"><div style="display:flex;justify-content:space-between;gap:6px;"><b style="font-size:13px;">${esc(s.name)}</b><span class="badge ${stt === 'Linked' ? 'qa-accepted' : 'qa-pending'}">${stt === 'Linked' ? '<span class="live-dot" style="width:6px;height:6px;"></span>' : ''}${stt} · #${s.uhmr}</span></div>
+      <div style="font-size:11px;color:#94a3b8;">${s.id} · ${s.wb} · last result ${st.months[L]}</div>
+      <div class="st-vals">${['NO3', 'TP', 'DO'].map((p) => `<div>${PAR[p][0].split(' (')[0]}<b style="color:${bad(p, d[p][L]) ? '#dc2626' : '#0f172a'};">${d[p][L]}</b></div>`).join('')}</div></div>`; }).join('');
+    document.querySelectorAll('.st-card').forEach((c) => c.onclick = () => { sel = c.dataset.id; stations(); draw(); });
+  }
+  function draw() {
+    const s = ST.find((x) => x.id === sel), d = st.data[sel][par], n0 = 24;
+    $('#ch-st').textContent = s.name + ' (UHMR #' + s.uhmr + ')';
+    const cfg = { type: 'line', data: { labels: st.months, datasets: [
+      { label: PAR[par][0], data: d, borderColor: '#1a6b82', backgroundColor: '#1a6b82', tension: .25, pointRadius: d.map((v, i) => i >= n0 ? 5 : 2), pointBackgroundColor: d.map((v, i) => bad(par, v) ? '#dc2626' : i >= n0 ? '#c9a84c' : '#1a6b82') },
+      { label: 'Good/moderate boundary', data: d.map(() => PAR[par][2]), borderColor: '#d97706', borderDash: [5, 4], pointRadius: 0, borderWidth: 1.5 }] },
+      options: { maintainAspectRatio: false, animation: { duration: 300 }, plugins: { legend: { labels: { boxWidth: 12, font: { size: 11 } } } }, scales: { y: { title: { display: true, text: PAR[par][1] } }, x: { ticks: { maxTicksLimit: 9, font: { size: 10 } } } } } };
+    if (chart) chart.destroy(); chart = new Chart($('#chart'), cfg);
+  }
+  function side() {
+    $('#c-last').textContent = st.last; $('#c-tot').textContent = st.tot.toLocaleString();
+    const open = st.alerts.filter((a) => !a.ack); $('#al-n').textContent = open.length;
+    $('#alerts').innerHTML = st.alerts.length ? st.alerts.slice(0, 12).map((a, i) => `<div style="padding:5px 0;border-bottom:1px solid #f1f5f9;${a.ack ? 'opacity:.5;' : ''}"><i class="fas fa-exclamation-triangle" style="color:#dc2626;"></i> <b>${esc(a.st)}</b> · ${esc(a.p)} ${a.v} ${a.u} (${a.m}) ${a.ack ? '· acknowledged' : `<a href="#" data-ack="${i}" style="color:#1a6b82;font-weight:600;">Acknowledge</a>`}</div>`).join('') : '<span style="color:#94a3b8;">No alerts.</span>';
+    document.querySelectorAll('[data-ack]').forEach((a) => a.onclick = (e) => { e.preventDefault(); st.alerts[+a.dataset.ack].ack = true; save(); side(); });
+    $('#xw tbody').innerHTML = ST.map((s) => { const stt = st.xw[s.id] || s.status; return `<tr><td><span class="id-pill">${s.id}</span></td><td>${esc(s.name)}</td><td>${s.uhmr ? '#' + s.uhmr : '—'}</td><td><span class="badge ${stt === 'Linked' ? 'qa-accepted' : stt === 'Proposed' ? 'qa-pending' : 'badge-inactive'}">${stt}</span> <span style="font-size:11px;color:#94a3b8;">${esc(s.how)}</span></td><td>${stt === 'Proposed' ? `<button class="btn btn-secondary btn-sm" data-cf="${s.id}">Confirm match</button>` : ''}</td></tr>`; }).join('');
+    document.querySelectorAll('[data-cf]').forEach((b) => b.onclick = () => { st.xw[b.dataset.cf] = 'Linked'; save(); log($('#log'), `Match confirmed: ${b.dataset.cf} ↔ UHMR #50. Results will now be imported.`, 'c-ok'); side(); stations(); });
+    $('#imp tbody').innerHTML = st.imp.length ? st.imp.slice(0, 8).map((x) => `<tr><td><span class="id-pill">${x.b}</span></td><td>${x.at}</td><td>${x.n}</td><td>${x.r}</td><td><span class="badge qa-pending">Pending</span></td></tr>`).join('') : '<tr><td colspan="5" style="color:#94a3b8;">No batches yet – press “Pull now”.</td></tr>';
+    $('#dot').className = 'live-dot' + (paused ? ' off' : ''); $('#c-state').textContent = paused ? 'Paused by administrator' : 'Connected (simulated)';
+  }
+  async function pull() {
+    if (paused) return toast('The link is paused.');
+    $('#pull').disabled = true; const L = $('#log');
+    log(L, 'GET /stations – 84 surface water and 23 groundwater stations on the platform');
+    await sleep(350); const act = ST.filter((s) => s.uhmr && linked(s));
+    log(L, `Crosswalk: ${act.length} NWIS stations linked; ${ST.filter((s) => s.uhmr && !linked(s)).length} proposed (skipped until confirmed)`, act.length < 3 ? 'c-warn' : 'c-ok');
+    const d = new Date(st.months[st.months.length - 1] + '-01'); d.setMonth(d.getMonth() + 1); const m = d.toISOString().slice(0, 7); st.months.push(m);
+    let n = 0, rej = 0;
+    for (const s of ST.filter((x) => x.uhmr)) { for (const p of Object.keys(PAR)) { const arr = st.data[s.id][p]; const [, u, , base, sd] = PAR[p];
+      if (!linked(s)) { arr.push(null); continue; }
+      let v = +((p === 'DO' ? base / s.k * 1.08 : base * s.k) + (rnd() - 0.4) * sd * 1.3).toFixed(p === 'TP' ? 3 : 2); arr.push(v); n++;
+      if (bad(p, v)) { st.alerts.unshift({ st: s.name, p: PAR[p][0], v, u, m, ack: false }); log(L, `ALERT ${s.name} · ${PAR[p][0]} ${v} ${u} beyond boundary`, 'c-err'); } } await sleep(200); }
+    if (rnd() < 0.5) { rej = 1; log(L, 'Rejected 1 result: duplicate (station, date, parameter)', 'c-warn'); }
+    st.n++; st.tot += n; st.last = now(); st.imp.unshift({ b: 'UHMR-API-' + String(st.n).padStart(4, '0'), at: st.last, n, r: rej });
+    log(L, `GET /results?since=… – ${n} new results for ${m}; imported as batch UHMR-API-${String(st.n).padStart(4, '0')} (Pending QA/QC)`, 'c-ok');
+    save(); stations(); draw(); side(); $('#pull').disabled = false;
+  }
+  $('#par').innerHTML = Object.entries(PAR).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('');
+  $('#par').onchange = () => { par = $('#par').value; draw(); };
+  $('#pull').onclick = pull;
+  $('#live').onclick = () => { if (live) { clearInterval(live); live = null; $('#live').innerHTML = '<i class="fas fa-forward"></i> Demo speed: off'; } else { live = setInterval(pull, 6000); pull(); $('#live').innerHTML = '<i class="fas fa-stop"></i> Demo speed: on'; } };
+  $('#pause').onclick = () => { paused = !paused; $('#pause').innerHTML = paused ? '<i class="fas fa-play"></i> Resume link' : '<i class="fas fa-pause"></i> Pause link'; log($('#log'), paused ? 'Link paused by administrator' : 'Link resumed', 'c-warn'); side(); };
+  log($('#log'), 'Link ready. Next scheduled pull: tonight 02:00. Press “Pull now” or switch on demo speed.');
+  stations(); draw(); side();
+})();
+
+</script>
+</body>
+</html>

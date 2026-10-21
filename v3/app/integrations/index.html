@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NEIS & SIS Integration — NWIS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Open+Sans:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <link rel="stylesheet" href="../../assets/wis.css?v=20261021s">
+</head>
+<body data-base="../../" data-active="integrations" data-portal="internal">
+<aside id="wis-sidebar"></aside>
+<div class="main-wrapper">
+  <header class="top-header">
+    <div class="page-title-wrap">
+      <h1><i class="fas fa-plug" style="color:#1a6b82; font-size:16px; margin-right:8px;"></i>NEIS & SIS Integration</h1>
+      <div class="breadcrumb">Republic of North Macedonia · Ministry of Environment and Physical Planning</div>
+    </div>
+    <div class="header-actions">
+      <button class="header-btn notification-dot" title="Notifications"><i class="fas fa-bell"></i></button>
+      <button class="header-btn" title="Help"><i class="fas fa-question-circle"></i><span>Help</span></button>
+    </div>
+  </header>
+  <main class="content-area">
+<div class="sim-banner"><i class="fas fa-flask" style="margin-top:2px;"></i><div><b>Simulation of a later-phase function (Phase 2–3 of the NWIS roadmap).</b> Shows the target interfaces from the NWIS assessment: NEIS provides the cadastre of facilities, discharge permits and facility reports, and reservoir volumes; SIS checks spatial datasets and publishes them as INSPIRE services in the national spatial data infrastructure. All data are placeholders; nothing is sent to or read from a real system.</div><div class="sim-actions"><button class="btn btn-secondary btn-sm" onclick="SIM.reset(['int'])"><i class="fas fa-undo"></i> Reset simulation</button></div></div>
+<div class="card" style="margin-bottom:18px;">
+  <div class="card-body">
+    <div class="flow" style="justify-content:center;">
+      <span class="fl-node">Water Quality platform (UHMR)</span><span class="fl-arr">→ results →</span>
+      <span class="fl-node hub"><i class="fas fa-water"></i> NWIS</span>
+      <span class="fl-arr">⇄ facilities · permits · loads · reservoirs ⇄</span><span class="fl-node">NEIS (MoEPP)</span><span class="fl-arr">→ WISE envelopes →</span><span class="fl-node">EEA Reportnet</span>
+    </div>
+    <div class="flow" style="justify-content:center;margin-top:8px;">
+      <span class="fl-node hub"><i class="fas fa-water"></i> NWIS</span><span class="fl-arr">→ spatial datasets for checking →</span><span class="fl-node">SIS (MoEPP)</span><span class="fl-arr">→ WMS / WFS, INSPIRE metadata →</span><span class="fl-node">NSDI geoportal (AREC)</span>
+    </div>
+  </div>
+</div>
+
+<div class="sim-grid3" style="margin-bottom:18px;">
+  <div class="conn-card"><h4><span class="live-dot"></span>NEIS – Cadastre of environment</h4><div class="cc-sub">Facilities, operators, discharge points, permits with emission limit values</div>
+    <div class="cc-row"><span>Method</span><span>NEIS API (to be provided by NEIS)</span></div><div class="cc-row"><span>Schedule</span><span>Daily, changes only</span></div><div class="cc-row"><span>Last sync</span><b id="n1-last">—</b></div>
+    <button class="btn btn-primary btn-sm" style="margin-top:10px;" id="sync-cad"><i class="fas fa-sync"></i> Sync cadastre</button></div>
+  <div class="conn-card"><h4><span class="live-dot"></span>NEIS – Reports</h4><div class="cc-sub">Annual water pollution reports by facilities (incl. PRTR) · monthly reservoir volumes</div>
+    <div class="cc-row"><span>Method</span><span>NEIS API</span></div><div class="cc-row"><span>Schedule</span><span>Monthly</span></div><div class="cc-row"><span>Last sync</span><b id="n2-last">—</b></div>
+    <button class="btn btn-primary btn-sm" style="margin-top:10px;" id="sync-rep"><i class="fas fa-sync"></i> Sync reports</button></div>
+  <div class="conn-card"><h4><span class="live-dot"></span>SIS – Spatial Information System Service</h4><div class="cc-sub">Spatial consistency check · INSPIRE / NSDI publishing</div>
+    <div class="cc-row"><span>Method</span><span>Check request + OGC services (WMS/WFS, CSW)</span></div><div class="cc-row"><span>Open requests</span><b id="s-open">0</b></div><div class="cc-row"><span>Published services</span><b id="s-pub">0</b></div>
+    <button class="btn btn-secondary btn-sm" style="margin-top:10px;" onclick="switchTab('in','sis')"><i class="fas fa-arrow-right"></i> Open SIS tab</button></div>
+</div>
+
+<div class="tab-nav">
+  <button class="tab-btn active" data-tab-group="in" data-tab="cad" onclick="switchTab('in','cad')"><i class="fas fa-industry" style="margin-right:5px;"></i>Facilities and discharge permits</button>
+  <button class="tab-btn" data-tab-group="in" data-tab="rep" onclick="switchTab('in','rep')"><i class="fas fa-file-alt" style="margin-right:5px;"></i>Facility reports and reservoirs</button>
+  <button class="tab-btn" data-tab-group="in" data-tab="sis" onclick="switchTab('in','sis')"><i class="fas fa-map-marked-alt" style="margin-right:5px;"></i>SIS check and INSPIRE publishing</button>
+  <button class="tab-btn" data-tab-group="in" data-tab="log" onclick="switchTab('in','log')"><i class="fas fa-exchange-alt" style="margin-right:5px;"></i>Exchange log</button>
+</div>
+
+<div class="tab-panel active" data-panel-group="in" data-panel="cad">
+  <div class="card"><div class="card-header"><h3 class="card-title">Facilities with discharges to water, received from NEIS</h3><span id="cad-sum" style="font-size:12px;color:#64748b;"></span></div>
+  <div class="table-container"><table class="data-table" id="cad"><thead><tr><th>NEIS facility ID</th><th>Facility (placeholder)</th><th>Discharge point</th><th>Permit</th><th>Receiving water body</th><th>NWIS link</th></tr></thead><tbody><tr><td colspan="6" style="color:#94a3b8;">Press “Sync cadastre”.</td></tr></tbody></table></div>
+  <div class="card-body" style="font-size:11.5px;color:#64748b;">NEIS remains the owner of facility and permit data; NWIS keeps a read-only copy and adds the water body link, so discharges feed the pressure analysis and the Water Book without double entry.</div></div>
+</div>
+
+<div class="tab-panel" data-panel-group="in" data-panel="rep">
+  <div class="sim-grid2">
+    <div class="card"><div class="card-header"><h3 class="card-title">Annual loads reported by facilities (2025)</h3><button class="btn btn-secondary btn-sm" id="to-prs" disabled><i class="fas fa-industry"></i> Use in pressure analysis</button></div>
+    <div class="table-container"><table class="data-table" id="loads"><thead><tr><th>Facility</th><th>Water body</th><th>BOD₅ t/y</th><th>N t/y</th><th>P t/y</th><th>Within permit</th></tr></thead><tbody><tr><td colspan="6" style="color:#94a3b8;">Press “Sync reports”.</td></tr></tbody></table></div></div>
+    <div class="card"><div class="card-header"><h3 class="card-title">Reservoir volumes (monthly, NEIS)</h3></div><div class="card-body"><div style="height:250px;"><canvas id="res"></canvas></div></div></div>
+  </div>
+</div>
+
+<div class="tab-panel" data-panel-group="in" data-panel="sis">
+  <div class="sim-grid2">
+    <div class="card"><div class="card-header"><h3 class="card-title">Spatial datasets sent to SIS</h3></div>
+    <div class="table-container"><table class="data-table" id="sis"><thead><tr><th>Dataset</th><th>INSPIRE theme</th><th>SIS check</th><th>Service</th><th></th></tr></thead><tbody></tbody></table></div></div>
+    <div class="card"><div class="card-header"><h3 class="card-title">SIS check report</h3></div><div class="card-body"><ul class="steps" id="chk"><li data-n="·"><span class="st-ic">·</span><div><div class="st-t">Select “Send to SIS” on a dataset</div><div class="st-d"></div></div></li></ul></div></div>
+  </div>
+</div>
+
+<div class="tab-panel" data-panel-group="in" data-panel="log">
+  <div class="card"><div class="table-container"><table class="data-table" id="xlog"><thead><tr><th>Time</th><th>Direction</th><th>System</th><th>Operation</th><th>Records</th><th>Result</th></tr></thead><tbody></tbody></table></div></div>
+</div>
+
+  </main>
+</div>
+<script src="../../assets/shell.js?v=20261021s"></script>
+<script src="../../assets/sim.js?v=20261021s"></script>
+<script>
+
+(function () {
+  const { $, esc, sleep, get, set, now, toast, step } = SIM;
+  const FAC = [
+    ['NEIS-F-01027', 'Food processing plant – Veles', 'DP-01', 'B-integrated permit 11-2021', 'MK-VAR-RW-0014', 18.4, 6.1, 1.2, true],
+    ['NEIS-F-00318', 'Metal processing plant – Skopje', 'DP-01', 'A-integrated permit 04-2019', 'MK-VAR-RW-0009', 6.2, 2.4, 0.3, true],
+    ['NEIS-F-00544', 'Dairy – Kumanovo', 'DP-02', 'B-integrated permit 07-2022', null, 9.7, 3.0, 0.9, false],
+    ['NEIS-F-00791', 'Mine and flotation – Bregalnica catchment', 'DP-03', 'A-integrated permit 02-2018', 'MK-VAR-RW-0201', 2.1, 0.8, 0.1, false],
+    ['NEIS-F-01152', 'Winery – Kavadarci', 'DP-01', 'B-integrated permit 09-2023', 'MK-VAR-RW-0015', 12.9, 1.7, 0.4, true],
+    ['NEIS-F-00063', 'Textile plant – Shtip', 'DP-01', '— (permit expired 2025)', 'MK-VAR-RW-0201', 7.5, 2.2, 0.5, false]
+  ];
+  const SIS = [['Surface water bodies v0.4', 'HY-P · Hydrography (physical waters)'], ['Groundwater bodies v0.3', 'GE · Geology (aquifers)'], ['Monitoring stations', 'EF · Environmental monitoring facilities'], ['Protected areas – drinking water', 'AM · Area management / restriction zones'], ['Water management units (RBD, sub-basins)', 'AM · River basin districts']];
+  let st = get('int', { cad: false, rep: false, links: {}, sis: {}, log: [], n1: '—', n2: '—', prs: false });
+  const save = () => set('int', st);
+  const addLog = (dir, sys, op, n, res) => { st.log.unshift([now(), dir, sys, op, n, res]); save(); };
+
+  function cad() {
+    $('#n1-last').textContent = st.n1; $('#n2-last').textContent = st.n2;
+    if (!st.cad) return;
+    let miss = 0;
+    $('#cad tbody').innerHTML = FAC.map((f) => { const wb = st.links[f[0]] || f[4]; if (!wb) miss++;
+      return `<tr><td><span class="id-pill">${f[0]}</span></td><td><b>${esc(f[1])}</b></td><td>${f[2]}</td><td>${esc(f[3])}${f[3].startsWith('—') ? ' <span class="badge qa-rejected">check</span>' : ''}</td><td>${wb ? `<span class="id-pill">${wb}</span>` : '<span class="badge qa-pending">missing</span>'}</td><td>${wb ? '<span style="color:#059669;font-weight:600;"><i class="fas fa-check"></i> Pressure + Water Book</span>' : `<button class="btn btn-secondary btn-sm" data-wb="${f[0]}">Assign nearest water body</button>`}</td></tr>`; }).join('');
+    $('#cad-sum').textContent = `${FAC.length} facilities · ${miss} without receiving water body · 1 expired permit flagged`;
+    document.querySelectorAll('[data-wb]').forEach((b) => b.onclick = () => { st.links[b.dataset.wb] = 'MK-VAR-RW-0021'; addLog('NWIS → NEIS', 'NEIS', 'Receiving water body proposed for ' + b.dataset.wb, 1, 'Sent for confirmation'); cad(); xlog(); toast('Nearest water body assigned (spatial join on the discharge point) and proposed back to NEIS.'); });
+  }
+  let chart;
+  function rep() {
+    if (!st.rep) return;
+    $('#loads tbody').innerHTML = FAC.map((f) => `<tr><td>${esc(f[1])}</td><td>${st.links[f[0]] || f[4] || '<span class="badge qa-pending">missing</span>'}</td><td>${f[5]}</td><td>${f[6]}</td><td>${f[7]}</td><td>${f[8] ? '<span class="badge qa-accepted">yes</span>' : '<span class="badge qa-rejected">exceeded</span>'}</td></tr>`).join('');
+    $('#to-prs').disabled = st.prs; if (st.prs) $('#to-prs').innerHTML = '<i class="fas fa-check"></i> Sent to pressure analysis';
+    const lab = ['Nov', 'Dec', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct'];
+    if (chart) chart.destroy();
+    chart = new Chart($('#res'), { type: 'line', data: { labels: lab, datasets: [
+      { label: 'Kozjak (placeholder, hm³)', data: [210, 225, 240, 252, 270, 288, 296, 280, 248, 214, 190, 186], borderColor: '#1a6b82', tension: .3 },
+      { label: 'Tikvesh (placeholder, hm³)', data: [250, 262, 280, 300, 330, 352, 360, 338, 296, 250, 222, 214], borderColor: '#c9a84c', tension: .3 }] },
+      options: { maintainAspectRatio: false, plugins: { legend: { labels: { boxWidth: 12, font: { size: 11 } } } } } });
+  }
+  function sis() {
+    const s = st.sis; $('#s-open').textContent = Object.values(s).filter((x) => x === 'checking' || x === 'fix').length; $('#s-pub').textContent = Object.values(s).filter((x) => x === 'published').length;
+    const lab = { undefined: ['Not sent', 'badge-inactive'], checking: ['In check', 'badge-active'], fix: ['Returned – fix needed', 'qa-rejected'], passed: ['Passed', 'qa-accepted'], published: ['Passed', 'qa-accepted'] };
+    $('#sis tbody').innerHTML = SIS.map(([n, th], i) => { const v = s[i], [t, c] = lab[v];
+      return `<tr><td><b>${esc(n)}</b></td><td style="font-size:11.5px;">${esc(th)}</td><td><span class="badge ${c}">${t}</span></td><td>${v === 'published' ? '<span style="font-size:11px;color:#059669;font-weight:600;">WMS + WFS · NSDI geoportal</span>' : '—'}</td><td>${!v ? `<button class="btn btn-secondary btn-sm" data-send="${i}">Send to SIS</button>` : v === 'fix' ? `<button class="btn btn-secondary btn-sm" data-fixit="${i}">Fix and resend</button>` : v === 'passed' ? `<button class="btn btn-primary btn-sm" data-pub="${i}">Publish via SIS</button>` : ''}</td></tr>`; }).join('');
+    document.querySelectorAll('[data-send],[data-fixit]').forEach((b) => b.onclick = () => check(+(b.dataset.send || b.dataset.fixit), !!b.dataset.fixit));
+    document.querySelectorAll('[data-pub]').forEach((b) => b.onclick = () => { const i = +b.dataset.pub; st.sis[i] = 'published'; addLog('NWIS → SIS', 'SIS', 'Publish ' + SIS[i][0] + ' as WMS/WFS with ISO 19139 metadata', 1, 'Published'); sis(); xlog(); toast(SIS[i][0] + ' published through SIS (simulated).'); });
+  }
+  async function check(i, second) {
+    st.sis[i] = 'checking'; save(); sis();
+    const C = ['Coordinate reference system (EPSG:6316 → ETRS89 for INSPIRE)', 'Geometry validity and topology (gaps, overlaps)', 'Consistency with SIS reference layers (borders, hydrography)', 'Mapping to INSPIRE data specification', 'Metadata (ISO 19115 / 19139)'];
+    $('#chk').innerHTML = C.map((c, k) => `<li data-n="${k + 1}"><span class="st-ic">${k + 1}</span><div><div class="st-t">${c}</div><div class="st-d"></div></div></li>`).join('');
+    addLog('NWIS → SIS', 'SIS', 'Check request: ' + SIS[i][0], 1, 'Received');
+    const fail = i === 0 && !second;
+    for (let k = 0; k < C.length; k++) { const li = $('#chk').children[k]; step(li, 'run'); await sleep(450);
+      if (fail && k === 1) step(li, 'err', '3 gaps between neighbouring water bodies near the confluence with the Treska; 1 self-intersection');
+      else if (k === 3 && i === 1) step(li, 'warn', 'Aquifer type attribute mapped to “other” – accepted with a note');
+      else step(li, 'ok', 'OK'); }
+    st.sis[i] = fail ? 'fix' : 'passed'; addLog('SIS → NWIS', 'SIS', 'Check result: ' + SIS[i][0], 1, fail ? 'Returned – fix needed' : 'Passed'); sis(); xlog();
+  }
+  function xlog() { $('#xlog tbody').innerHTML = st.log.length ? st.log.map((r) => `<tr><td style="white-space:nowrap;">${r[0]}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td><td>${r[4]}</td><td>${esc(r[5])}</td></tr>`).join('') : '<tr><td colspan="6" style="color:#94a3b8;">No exchanges yet.</td></tr>'; }
+  $('#sync-cad').onclick = async () => { $('#sync-cad').disabled = true; await sleep(700); st.cad = true; st.n1 = now(); addLog('NEIS → NWIS', 'NEIS', 'Cadastre: facilities with water discharges, discharge points, permits', FAC.length, '2 without water body, 1 expired permit'); cad(); xlog(); $('#sync-cad').disabled = false; switchTab('in', 'cad'); };
+  $('#sync-rep').onclick = async () => { $('#sync-rep').disabled = true; await sleep(700); st.rep = true; st.n2 = now(); addLog('NEIS → NWIS', 'NEIS', 'Facility water pollution reports 2025', FAC.length, '3 exceedances'); addLog('NEIS → NWIS', 'NEIS', 'Reservoir monthly volumes', 24, 'OK'); cad(); rep(); xlog(); $('#sync-rep').disabled = false; switchTab('in', 'rep'); };
+  $('#to-prs').onclick = () => { st.prs = true; addLog('NWIS internal', 'NWIS', 'Point-source loads added to pressure analysis (draft)', FAC.length, 'Pressures & Impacts updated'); rep(); xlog(); toast('Loads added to the point-source pressure dataset as a draft for QA/QC.'); };
+  cad(); rep(); sis(); xlog();
+})();
+
+</script>
+</body>
+</html>

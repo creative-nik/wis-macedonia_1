@@ -54,6 +54,7 @@
     ['external', 'Registered external user']
   ];
   const role = store('wis.role') || 'superadmin';
+  window.WIS.role = role; window.WIS.ROLES = ROLES;
 
   /* ── Internal portal sidebar ── */
   const NAV = [
@@ -82,29 +83,34 @@
     ['Administration', [
       ['users', 'app/users/', 'fa-user-shield', 'Users & Roles']
     ]],
-    ['Later phases', [
-      ['reporting', 'app/reporting/', 'fa-chart-bar', 'WISE Reporting', 'p3']
+    ['Later phases · simulation', [
+      ['reporting', 'app/reporting/', 'fa-chart-bar', 'WISE Reporting', 'sim'],
+      ['wq-live', 'app/wq-live/', 'fa-broadcast-tower', 'Water Quality Live Link', 'sim'],
+      ['integrations', 'app/integrations/', 'fa-plug', 'NEIS & SIS Integration', 'sim'],
+      ['pom-tracking', 'app/pom-tracking/', 'fa-clipboard-check', 'PoM Implementation', 'sim'],
+      ['rbmp-update', 'app/rbmp-update/', 'fa-sync-alt', 'RBMP Update Cycle', 'sim']
     ]]
   ];
   const TAG = {
     new: '<span class="nav-new">NEW</span>',
     it3: '<span class="nav-phase" title="Redesigned in iteration 3">IT3</span>',
     it4: '<span class="nav-phase" title="Extended in iteration 4">IT4</span>',
-    p3: '<span class="nav-phase" title="Foreseen in a later phase, outside Phase 1">LATER</span>'
+    p3: '<span class="nav-phase" title="Foreseen in a later phase, outside Phase 1">LATER</span>',
+    sim: '<span class="nav-phase nav-sim" title="Later-phase function shown as a working simulation">SIM</span>'
   };
 
   /* Menu items visible per role (preview only; all others hidden) */
   const VISIBLE = {
     superadmin: null,
-    editor: ['gis','dashboard','map','water-bodies','monitoring','pressures','measures','permits','participation','datasets','identifiers','reference-data','metadata','download','reporting'],
-    contributor: ['dashboard','map','water-bodies','monitoring','pressures','measures','datasets','download'],
-    approver: ['gis','dashboard','map','water-bodies','monitoring','pressures','measures','permits','participation','datasets','identifiers','reference-data','metadata','download','reporting'],
-    gis: ['gis','dashboard','map','water-bodies','monitoring','pressures','measures','datasets','identifiers','metadata','download'],
-    technical: ['dashboard','map','water-bodies','monitoring','pressures','measures','download'],
+    editor: ['gis','dashboard','map','water-bodies','monitoring','pressures','measures','permits','participation','datasets','identifiers','reference-data','metadata','download','reporting','wq-live','integrations','pom-tracking','rbmp-update'],
+    contributor: ['dashboard','map','water-bodies','monitoring','pressures','measures','datasets','download','pom-tracking'],
+    approver: ['gis','dashboard','map','water-bodies','monitoring','pressures','measures','permits','participation','datasets','identifiers','reference-data','metadata','download','reporting','wq-live','integrations','pom-tracking','rbmp-update'],
+    gis: ['gis','dashboard','map','water-bodies','monitoring','pressures','measures','datasets','identifiers','metadata','download','integrations'],
+    technical: ['dashboard','map','water-bodies','monitoring','pressures','measures','download','wq-live'],
     external: []
   };
   /* internal screens that cover the whole country rather than one river basin district */
-  const NATIONAL = portal === 'internal' && ['reporting', 'users', 'reference-data', 'identifiers', 'metadata'].includes(active);
+  const NATIONAL = portal === 'internal' && ['reporting', 'integrations', 'users', 'reference-data', 'identifiers', 'metadata'].includes(active);
   function sidebar() {
     const el = document.getElementById('wis-sidebar');
     if (!el) return;

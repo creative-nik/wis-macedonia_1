@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RBMP Update Cycle — NWIS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Open+Sans:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <link rel="stylesheet" href="../../assets/wis.css?v=20261021s">
+</head>
+<body data-base="../../" data-active="rbmp-update" data-portal="internal">
+<aside id="wis-sidebar"></aside>
+<div class="main-wrapper">
+  <header class="top-header">
+    <div class="page-title-wrap">
+      <h1><i class="fas fa-sync-alt" style="color:#1a6b82; font-size:16px; margin-right:8px;"></i>RBMP Update Cycle</h1>
+      <div class="breadcrumb">Republic of North Macedonia · Ministry of Environment and Physical Planning</div>
+    </div>
+    <div class="header-actions">
+      <button class="header-btn notification-dot" title="Notifications"><i class="fas fa-bell"></i></button>
+      <button class="header-btn" title="Help"><i class="fas fa-question-circle"></i><span>Help</span></button>
+    </div>
+  </header>
+  <main class="content-area">
+<div class="sim-banner"><i class="fas fa-flask" style="margin-top:2px;"></i><div><b>Simulation of a later-phase function (Phase 2–3 of the NWIS roadmap).</b> Shows how the NWIS would support the six-yearly review of the RBMP (WFD Art. 13(7) and 14): the consultation timetable for the next cycle, opening a new cycle workspace that carries data over with full lineage, and comparing the two cycles. All data are placeholders; nothing is sent to or read from a real system.</div><div class="sim-actions"><button class="btn btn-secondary btn-sm" onclick="SIM.reset(['upd'])"><i class="fas fa-undo"></i> Reset simulation</button></div></div>
+<div class="card" style="margin-bottom:18px;">
+  <div class="card-header"><h3 class="card-title"><i class="fas fa-calendar-alt" style="color:#7c3aed;margin-right:6px;"></i>Timetable for the next plan – RBMP 2034–2039 (WFD Art. 14)</h3>
+    <div style="display:flex;align-items:center;gap:8px;font-size:12px;">Simulated date <input type="range" id="date" min="0" max="72" value="26" style="width:180px;"><b id="date-l"></b></div></div>
+  <div class="card-body"><div class="tl" id="tl"></div><div id="due" style="margin-top:10px;"></div></div>
+</div>
+
+<div class="sim-grid2">
+  <div class="card">
+    <div class="card-header"><h3 class="card-title"><i class="fas fa-folder-plus" style="color:#1a6b82;margin-right:6px;"></i>Open the next cycle workspace</h3></div>
+    <div class="card-body">
+      <div style="font-size:12.5px;color:#475569;margin-bottom:10px;">The current plan (2028–2033) stays frozen as the reported version. The new cycle starts from a copy; every object keeps its permanent identifier, and changes are recorded as new versions.</div>
+      <div class="table-container"><table class="data-table" id="carry"><thead><tr><th>Component</th><th>Datasets</th><th>Carry over as</th></tr></thead><tbody></tbody></table></div>
+      <button class="btn btn-primary" id="open" style="margin-top:12px;"><i class="fas fa-play"></i> Open RBMP 2034–2039 workspace</button>
+      <ul class="steps" id="steps" style="margin-top:10px;"></ul>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><h3 class="card-title"><i class="fas fa-clipboard-list" style="color:#1a6b82;margin-right:6px;"></i>Review checklist for the update</h3><span id="ck-n" style="font-size:12px;color:#64748b;"></span></div>
+    <div class="card-body" id="ck"></div>
+  </div>
+</div>
+
+<div class="sim-grid2" style="margin-top:18px;">
+  <div class="card">
+    <div class="card-header"><h3 class="card-title"><i class="fas fa-code-branch" style="color:#1a6b82;margin-right:6px;"></i>Identifier lineage (what changed and why)</h3></div>
+    <div class="table-container"><table class="data-table" id="lin"><thead><tr><th>2028–2033</th><th>Change</th><th>2034–2039</th><th>Reason</th></tr></thead><tbody><tr><td colspan="4" style="color:#94a3b8;">Available after the workspace is opened.</td></tr></tbody></table></div>
+  </div>
+  <div class="card">
+    <div class="card-header"><h3 class="card-title"><i class="fas fa-balance-scale" style="color:#1a6b82;margin-right:6px;"></i>Cycle comparison</h3></div>
+    <div class="table-container"><table class="data-table" id="cmp"><thead><tr><th>Indicator</th><th>2028–2033 (reported)</th><th>2034–2039 (draft)</th><th>Change</th></tr></thead><tbody><tr><td colspan="4" style="color:#94a3b8;">Available after the workspace is opened.</td></tr></tbody></table></div>
+  </div>
+</div>
+
+  </main>
+</div>
+<script src="../../assets/shell.js?v=20261021s"></script>
+<script src="../../assets/sim.js?v=20261021s"></script>
+<script>
+
+(function () {
+  const { $, esc, sleep, get, set, now, toast, step, role } = SIM;
+  const TL = [['2028-01', 'RBMP 2028–2033 adopted', 'Current plan in force'], ['2030-12', 'Interim report on PoM', 'Art. 15(3) – see PoM Implementation'], ['2030-12', 'Timetable and work programme', 'Published for 6 months consultation (≥ 3 years before)'], ['2031-12', 'Interim overview of significant water management issues', 'Consultation (≥ 2 years before)'], ['2032-12', 'Draft RBMP 2034–2039', 'Consultation (≥ 1 year before)'], ['2033-12', 'Final RBMP adopted', 'Then reported to WISE within 3 months']];
+  const COMP = [['Water bodies and typology', 6, 'Draft – review needed'], ['Monitoring networks and results', 9, 'Reference – extended with new data'], ['Pressures and impacts', 8, 'Draft – review needed'], ['Protected areas', 5, 'Draft – review needed'], ['Programme of Measures', 3, 'Draft – carry over open measures'], ['Status classification', 4, 'Start empty – new assessment'], ['Base and reference layers', 3, 'Reference – unchanged']];
+  const OPTS = ['Draft – review needed', 'Reference – unchanged', 'Reference – extended with new data', 'Draft – carry over open measures', 'Start empty – new assessment'];
+  const CK = [['Review of characterisation (Art. 5) – water bodies and typology', 'Water Department'], ['Update of pressures and impacts analysis', 'Subproject 3 / MoEPP'], ['Review of monitoring programmes', 'HMS (UHMR)'], ['New status classification', 'Subproject 2 / HMS'], ['Review of objectives and exemptions (Art. 4)', 'MoEPP'], ['Review of the PoM using implementation tracking', 'MoEPP'], ['Update of the economic analysis (Art. 9)', 'MoEPP'], ['Public participation plan for the new cycle', 'MoEPP']];
+  let st = get('upd', { date: 26, carry: COMP.map((c) => c[2]), open: false, ck: {} });
+  const save = () => set('upd', st);
+  const dt = (n) => { const d = new Date(2028, 0, 1); d.setMonth(d.getMonth() + n); return d.toISOString().slice(0, 7); };
+  function tl() {
+    const d = dt(st.date); $('#date-l').textContent = d; $('#date').value = st.date;
+    let nowIdx = TL.findIndex((t) => t[0] > d);
+    $('#tl').innerHTML = TL.map((t, i) => `<div class="tl-step ${t[0] <= d ? 'done' : i === nowIdx ? 'now' : ''}"><b>${t[1]}</b><div class="tl-d">${t[0]} · ${t[2]}</div></div>`).join('');
+    const next = TL[nowIdx];
+    if (!next) { $('#due').innerHTML = '<div class="alert alert-success"><i class="fas fa-check-circle"></i><div>All steps for the 2034–2039 plan are due or done.</div></div>'; return; }
+    const months = (new Date(next[0] + '-01') - new Date(d + '-01')) / 2.63e9;
+    $('#due').innerHTML = `<div class="alert ${months < 6 ? 'alert-warn' : 'alert-info'}"><i class="fas fa-bell"></i><div>Next due: <b>${esc(next[1])}</b> by ${next[0]} (in about ${Math.round(months)} months). ${months < 6 ? 'NWIS sends reminders to the responsible units and opens the participation item for this step.' : ''}${!st.open && next[0] >= '2030-12' && st.date >= 30 ? ' <b>The next cycle workspace is not open yet.</b>' : ''}</div></div>`;
+  }
+  function carry() {
+    $('#carry tbody').innerHTML = COMP.map((c, i) => `<tr><td><b>${esc(c[0])}</b></td><td>${c[1]}</td><td><select class="form-input" style="padding:3px 6px;font-size:12px;" data-i="${i}" ${st.open ? 'disabled' : ''}>${OPTS.map((o) => `<option ${o === st.carry[i] ? 'selected' : ''}>${o}</option>`).join('')}</select></td></tr>`).join('');
+    document.querySelectorAll('#carry select').forEach((s) => s.onchange = () => { st.carry[+s.dataset.i] = s.value; save(); });
+    $('#open').disabled = st.open; if (st.open) $('#open').innerHTML = '<i class="fas fa-check"></i> Workspace RBMP 2034–2039 is open';
+  }
+  function ck() {
+    $('#ck').innerHTML = CK.map((c, i) => `<label style="display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-bottom:1px solid #f1f5f9;font-size:12.5px;"><input type="checkbox" data-c="${i}" ${st.ck[i] ? 'checked' : ''} ${st.open ? '' : 'disabled'}><span><b>${esc(c[0])}</b><br><span style="color:#64748b;font-size:11.5px;">${esc(c[1])}${st.ck[i] ? ' · done ' + st.ck[i] : ''}</span></span></label>`).join('') + (st.open ? '' : '<div style="font-size:11.5px;color:#94a3b8;margin-top:6px;">Activated when the workspace is opened.</div>');
+    $('#ck-n').textContent = `${Object.keys(st.ck).length} of ${CK.length} done`;
+    document.querySelectorAll('[data-c]').forEach((b) => b.onchange = () => { if (b.checked) st.ck[b.dataset.c] = now().slice(0, 10); else delete st.ck[b.dataset.c]; save(); ck(); });
+  }
+  function results() {
+    if (!st.open) return;
+    $('#lin tbody').innerHTML = [['MK-VAR-RW-0014', 'Split', 'MK-VAR-RW-0014A, MK-VAR-RW-0014B', 'Pressure differs above and below the Veles discharge'], ['MK-VAR-RW-0102', 'Unchanged', 'MK-VAR-RW-0102', '—'], ['MK-VAR-RW-0031, MK-VAR-RW-0032', 'Merged', 'MK-VAR-RW-0031', 'Same type, pressures and status'], ['MK-VAR-GW-004', 'Boundary revised', 'MK-VAR-GW-004 (v2)', 'New hydrogeological survey'], ['MK_MSR_VAR_019', 'Completed – archived', '—', 'Fish pass in operation'], ['MK_MSR_VAR_041', 'Carried over', 'MK_MSR_VAR_041 (Existing)', 'Not started in 2028–2033']].map((r) => `<tr><td>${r[0].split(', ').map((x) => `<span class="id-pill">${x}</span>`).join('<br>')}</td><td><span class="badge ${r[1] === 'Unchanged' ? 'badge-inactive' : r[1].startsWith('Completed') ? 'qa-accepted' : 'qa-pending'}">${r[1]}</span></td><td>${r[2] === '—' ? '—' : r[2].split(', ').map((x) => `<span class="id-pill">${x}</span>`).join('<br>')}</td><td style="font-size:12px;">${esc(r[3])}</td></tr>`).join('');
+    const C = [['Surface water bodies', 128, 129], ['Groundwater bodies', 17, 17], ['Water bodies in good status or better', '34%', '41%'], ['Water bodies with unknown status', 9, 4], ['Monitoring stations (surface water)', 20, 35], ['Measures in the programme', 12, 14], ['Measures carried over', '—', 7]];
+    $('#cmp tbody').innerHTML = C.map(([n, a, b]) => { const na = parseFloat(a), nb = parseFloat(b), d = isNaN(na) || isNaN(nb) ? '' : nb - na; const better = n.includes('unknown') ? d < 0 : d > 0;
+      return `<tr><td>${esc(n)}</td><td>${a}</td><td><b>${b}</b></td><td style="font-weight:600;color:${d === '' || d === 0 ? '#64748b' : better ? '#059669' : '#dc2626'};">${d === '' ? '—' : d === 0 ? '0' : (d > 0 ? '+' : '') + d + (String(a).includes('%') ? ' pts' : '')}</td></tr>`; }).join('') + '<tr><td colspan="4" style="font-size:11px;color:#94a3b8;">Draft values (placeholders) – updated as reviewed datasets are accepted.</td></tr>';
+  }
+  $('#date').oninput = () => { st.date = +$('#date').value; save(); tl(); };
+  $('#open').onclick = async () => {
+    if (!['superadmin', 'approver'].includes(role())) return toast('Opening a new cycle needs the Approver (MoEPP) or Super admin role.');
+    $('#open').disabled = true;
+    const S = ['Freeze RBMP 2028–2033 as reported version', 'Create cycle RBMP 2034–2039 for Vardar RBD', 'Copy datasets with the chosen carry-over rule', 'Keep permanent identifiers and link versions', 'Assign review tasks to the responsible units'];
+    $('#steps').innerHTML = S.map((s, i) => `<li data-n="${i + 1}"><span class="st-ic">${i + 1}</span><div><div class="st-t">${s}</div><div class="st-d"></div></div></li>`).join('');
+    const det = ['38 datasets locked; public portal keeps showing the adopted plan', 'Cycle state: In preparation · period 2034–2039', st.carry.map((c, i) => `${COMP[i][0]}: ${c.split(' – ')[0].toLowerCase()}`).join(' · '), 'Water bodies, sites, pressures and measures keep their IDs; changes are new versions with a “replaces” link', `${CK.length} checklist tasks created`];
+    for (let i = 0; i < S.length; i++) { const li = $('#steps').children[i]; step(li, 'run'); await sleep(550); step(li, 'ok', esc(det[i])); }
+    st.open = true; save(); carry(); ck(); results(); tl(); toast('Workspace RBMP 2034–2039 opened (simulated). In the live system it appears in the cycle selector.');
+  };
+  tl(); carry(); ck(); results();
+  if (st.open) { $('#steps').innerHTML = '<li class="ok"><span class="st-ic"><i class="fas fa-check"></i></span><div><div class="st-t">Workspace opened</div><div class="st-d">RBMP 2028–2033 frozen · RBMP 2034–2039 in preparation</div></div></li>'; }
+})();
+
+</script>
+</body>
+</html>
